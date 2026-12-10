@@ -1,5 +1,14 @@
 # Workhorse Changelog
 
+## 2.0.2 - 2026-12-10
+
+Internal reference: #157690.
+
+### Fixed
+
+* Run jobs in parallel on JRuby. A worker ran only one job at a time there,
+  however large its pool, while the other jobs it had locked waited for it.
+
 ## 2.0.1 - 2026-10-28
 
 ### Added

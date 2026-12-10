@@ -58,6 +58,11 @@ Workhorse::Worker.start_and_wait(pool_size: 5)
 
 This can then be started and "daemonized" using standard Linux tools.
 
+A [soft restart](README.md#soft-restart) is not available on jRuby either: the
+JVM reserves the `USR1` signal it relies on, and sending `USR1` to a jRuby
+process ends it rather than restarting the worker. Stop the worker with `TERM`
+or `INT` instead, or by calling `worker.shutdown`.
+
 ## I'm getting random autoloading exceptions
 
 Make sure to always start the worker in *production mode*, i.e.:

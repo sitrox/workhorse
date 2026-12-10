@@ -12,7 +12,7 @@ DB_ADAPTER = ENV.fetch('DB_ADAPTER', 'mysql2')
 
 case DB_ADAPTER
 when 'mysql2'
-  require 'mysql2'
+  require(RUBY_ENGINE == 'jruby' ? 'activerecord-jdbcmysql-adapter' : 'mysql2')
 when 'trilogy'
   require 'trilogy'
 when 'oracle_enhanced'
@@ -92,6 +92,17 @@ class WorkhorseTest < ActiveSupport::TestCase
   protected
 
   attr_reader :daemon
+
+  # JRuby cannot fork, and Workhorse::Daemon starts its workers by forking.
+  def skip_without_fork
+    skip 'Needs fork, which this Ruby does not provide' unless Process.respond_to?(:fork)
+  end
+
+  # The JVM reserves USR1, the soft restart signal, for itself: JRuby cannot
+  # trap it, and sending it ends the process.
+  def skip_without_soft_restart_signal
+    skip "The JVM reserves #{Workhorse::Worker::SOFT_RESTART_SIGNAL}" if RUBY_ENGINE == 'jruby'
+  end
 
   # Temporarily replaces the method `method` on `object` with one that always
   # returns `value`, for the duration of the given block.
@@ -238,6 +249,8 @@ class WorkhorseTest < ActiveSupport::TestCase
   end
 
   def with_daemon(workers = 1, &_block)
+    skip_without_fork
+
     @daemon = Workhorse::Daemon.new(pidfile: 'tmp/pids/test%s.pid') do |d|
       workers.times do |i|
         d.worker "Test Worker #{i}" do
@@ -251,7 +264,7 @@ class WorkhorseTest < ActiveSupport::TestCase
     daemon.start(quiet: true)
     yield @daemon
   ensure
-    daemon.stop(quiet: true)
+    daemon&.stop(quiet: true)
   end
 
   # Hands TERM and INT back to the handlers the process started with, which a
@@ -298,7 +311,10 @@ ActiveRecord::Base.establish_connection(
   password: ENV.fetch('DB_PASSWORD', nil) || (DB_ORACLE ? 'workhorse' : ''),
   host:     ENV.fetch('DB_HOST', nil) || '127.0.0.1',
   port:     ENV.fetch('DB_PORT', nil) || (DB_ORACLE ? 1521 : 3306),
-  pool:     10
+  pool:     10,
+  # MySQL 8 authenticates with caching_sha2_password, which JDBC refuses over
+  # an unencrypted connection unless it may fetch the server's public key.
+  **(RUBY_ENGINE == 'jruby' ? { properties: { 'allowPublicKeyRetrieval' => true } } : {})
 )
 
 require 'db_schema'

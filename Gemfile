@@ -8,7 +8,9 @@ gem 'activerecord', '~> 7.1.3'
 gem 'benchmark-ips'
 gem 'bundler'
 gem 'minitest'
-gem 'mysql2'
+# The native MySQL clients do not build on JRuby, which uses JDBC instead.
+gem 'activerecord-jdbcmysql-adapter', '~> 71.0', platforms: :jruby
+gem 'mysql2', platforms: :ruby
 gem 'pry'
 gem 'rake'
 
@@ -17,8 +19,8 @@ gem 'rake'
 # checkout keeps whatever it installed. With a floor, every rubocop release
 # that adds a cop turns the build red for a reason nobody can reproduce
 # locally.
-gem 'rubocop', '~> 1.91.0'
-gem 'trilogy'
+gem 'rubocop', '~> 1.91.0', platforms: :ruby
+gem 'trilogy', platforms: :ruby
 
 # Only needed to run the suite against Oracle, which additionally requires the
 # Oracle Instant Client to be installed - building ruby-oci8 fails without it.

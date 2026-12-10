@@ -87,6 +87,24 @@ class Workhorse::PoolTest < WorkhorseTest
     end
   end
 
+  def test_runs_tasks_concurrently
+    started = Concurrent::CountDownLatch.new(5)
+    release = Concurrent::Event.new
+
+    with_pool 5 do |p|
+      5.times do
+        p.post do
+          started.count_down
+          release.wait(5)
+        end
+      end
+
+      assert started.wait(2), "Only #{5 - started.count} of 5 tasks ran concurrently"
+    ensure
+      release.set
+    end
+  end
+
   def test_work
     with_pool 5 do |p|
       counter = Concurrent::AtomicFixnum.new(0)

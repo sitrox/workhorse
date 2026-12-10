@@ -20,7 +20,10 @@ module Workhorse
     def initialize(size)
       @size = size
       @executor = Concurrent::ThreadPoolExecutor.new(
-        min_threads:     0,
+        # On JRuby, this is Java's ThreadPoolExecutor, which only starts
+        # threads beyond `min_threads` once its queue is full. With an
+        # unbounded queue (`max_queue: 0`), it would never run more than one.
+        min_threads:     @size,
         max_threads:     @size,
         max_queue:       0,
         fallback_policy: :abort,

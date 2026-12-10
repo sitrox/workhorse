@@ -19,6 +19,11 @@ jobs:
         db-adapter:
           - 'mysql2'
           - 'trilogy'
+        # On JRuby, mysql2 connects through JDBC, and trilogy does not build.
+        # The tests that fork or send USR1 skip themselves there.
+        include:
+          - ruby-version: 'jruby-9.4'
+            db-adapter: 'mysql2'
     env:
       DB_DATABASE: workhorse
       DB_USER: root

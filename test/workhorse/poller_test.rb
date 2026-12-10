@@ -130,6 +130,8 @@ class Workhorse::PollerTest < WorkhorseTest
   end
 
   def test_already_locked_issue
+    skip_without_fork
+
     # Create 50 jobs
     50.times do |i|
       Workhorse.enqueue BasicJob.new(some_param: i, sleep_time: 0)

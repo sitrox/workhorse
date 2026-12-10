@@ -1,6 +1,8 @@
 require 'test_helper'
 
 class Workhorse::DaemonTest < WorkhorseTest
+  setup { skip_without_fork }
+
   # A worker that ignores TERM used to leave `stop` - and whatever is waiting
   # on it, a deployment usually - looping forever.
   def test_stop_kills_a_worker_that_ignores_term

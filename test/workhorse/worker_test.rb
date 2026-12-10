@@ -142,18 +142,20 @@ class Workhorse::WorkerTest < WorkhorseTest
   def test_term
     with_worker(polling_interval: 0.2, auto_terminate: true) do |w|
       Process.kill 'TERM', Process.pid
-      with_retries { w.assert_state! :shutdown }
+      with_retries { assert_equal :shutdown, w.state }
     end
   end
 
   def test_int
     with_worker(polling_interval: 0.2, auto_terminate: true) do |w|
       Process.kill 'INT', Process.pid
-      with_retries { w.assert_state! :shutdown }
+      with_retries { assert_equal :shutdown, w.state }
     end
   end
 
   def test_soft_restart_when_idle
+    skip_without_soft_restart_signal
+
     with_worker(pool_size: 2, polling_interval: 0.2) do |w|
       assert w.accepting_jobs?
 
@@ -170,6 +172,8 @@ class Workhorse::WorkerTest < WorkhorseTest
   # its shutdown file there after it has stopped accepting jobs, so failing on
   # it used to leave a worker that took no jobs and never exited.
   def test_soft_restart_without_a_pids_directory
+    skip_without_soft_restart_signal
+
     FileUtils.rm_rf(Rails.root.join('tmp', 'pids'))
 
     with_worker(pool_size: 1, polling_interval: 0.2) do |w|
@@ -197,6 +201,8 @@ class Workhorse::WorkerTest < WorkhorseTest
   end
 
   def test_soft_restart_when_busy_waits_for_job
+    skip_without_soft_restart_signal
+
     with_worker(pool_size: 1, polling_interval: 0.2) do |w|
       Workhorse.enqueue BasicJob.new(sleep_time: 0.5)
       with_retries { assert_equal 'started', Workhorse::DbJob.first.state }
@@ -216,6 +222,8 @@ class Workhorse::WorkerTest < WorkhorseTest
   end
 
   def test_soft_restart_prevents_new_job_pickup
+    skip_without_soft_restart_signal
+
     with_worker(pool_size: 1, polling_interval: 0.2) do |w|
       Workhorse.enqueue BasicJob.new(sleep_time: 0.4)
       with_retries { assert_equal 'started', Workhorse::DbJob.first.state }
@@ -238,6 +246,8 @@ class Workhorse::WorkerTest < WorkhorseTest
   end
 
   def test_soft_restart_double_signal
+    skip_without_soft_restart_signal
+
     with_worker(pool_size: 1, polling_interval: 0.2) do |w|
       Workhorse.enqueue BasicJob.new(sleep_time: 0.5)
       with_retries { assert_equal 'started', Workhorse::DbJob.first.state }
@@ -258,6 +268,8 @@ class Workhorse::WorkerTest < WorkhorseTest
   end
 
   def test_soft_restart_ignored_during_shutdown
+    skip_without_soft_restart_signal
+
     with_worker(pool_size: 1, polling_interval: 0.2, auto_terminate: true) do |w|
       Process.kill 'TERM', Process.pid
       with_retries { assert_equal :shutdown, w.state }
