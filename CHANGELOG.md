@@ -1,6 +1,6 @@
 # Workhorse Changelog
 
-## 2.0.2 - 2026-12-10
+## 2.0.2 - 2026-12-12
 
 Internal reference: #157690.
 
